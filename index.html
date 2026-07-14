@@ -209,10 +209,10 @@
 const CONFIG = {
   storageKey: "wc2026-panini-tracker-v2",
   stickersPerTeam: 20,
-  // Raspored slota u okviru tima (Panini standard: grb, foto tima, 18 igrača)
+  // Raspored slota u okviru tima: br. 1 = grb, br. 13 = foto tima, ostalo = igrači (18)
   teamSlotLabel(n){
     if(n === 1) return "Grb";
-    if(n === 2) return "Foto";
+    if(n === 13) return "Foto";
     return "Igrač";
   },
   // 48 timova — redosled po grupama A–L (žreb SP 2026, kao u albumu).
