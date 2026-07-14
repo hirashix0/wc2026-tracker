@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<meta name="theme-color" content="#0b5fff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WC 2026">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>FIFA World Cup 2026 — Panini tracker sličica</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1a2330; --muted:#5b6675;
+    --line:#d7dde5; --have:#1f9d55; --miss:#c62828; --dup:#b8860b;
+    --accent:#0b5fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);
+         padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  header h1{font-size:16px;margin:0 12px 0 0}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+  .stats b{font-variant-numeric:tabular-nums}
+  .s-have{color:var(--have)} .s-miss{color:var(--miss)} .s-dup{color:var(--dup)}
+  #save-status{font-weight:600;white-space:nowrap;color:var(--have)}
+  .toolbar{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);
+         padding:6px 10px;border-radius:7px;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{padding:16px;max-width:1200px;margin:0 auto}
+  .note{background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;padding:12px 14px;margin:0 0 16px;font-size:14px;color:#5b4a00}
+  .note>b{font-size:16px}
+  .note .steps{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .note .steps span{line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .team{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;break-inside:avoid}
+  .team h2{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .team h2 .idx{font-size:11px;color:var(--muted);background:#eef2f7;border-radius:5px;padding:1px 6px}
+  .team h2 input{flex:1;font:inherit;font-weight:700;border:none;border-bottom:1px dashed var(--line);
+                 padding:2px 0;background:transparent;color:var(--ink)}
+  .team h2 input:focus{outline:none;border-bottom-color:var(--accent)}
+  .team .prog{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .cell{border:1px solid var(--line);border-radius:6px;padding:4px 5px;display:flex;flex-direction:column;
+        gap:3px;background:#fbfcfe;min-width:0}
+  .cell.on{background:#e8f7ee;border-color:#9dd8b3}
+  .cell .n{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .cell .n .lbl{font-size:9px}
+  .cell .row{display:flex;align-items:center;gap:4px;min-width:0}
+  .cell input[type=checkbox]{width:16px;height:16px;accent-color:var(--have);margin:0;flex:none}
+  .cell input.dup{flex:1;width:auto;min-width:0;font:inherit;font-size:11px;padding:1px 3px;
+                  border:1px solid var(--line);border-radius:4px;text-align:center}
+  .cell .dupwrap{flex:1;min-width:0;font-size:10px;color:var(--dup);display:flex;align-items:center;gap:3px}
+  .section-title{grid-column:1/-1;margin:22px 0 2px;font-size:15px;border-bottom:2px solid var(--line);padding-bottom:4px}
+  .group-title{grid-column:1/-1;margin:12px 0 -2px;font-size:12px;font-weight:700;color:var(--accent);
+               letter-spacing:.5px}
+  .addrow{margin:10px 0}
+  /* summary lists */
+  #summary{margin-top:26px}
+  #summary h2{font-size:15px;border-bottom:2px solid var(--line);padding-bottom:4px}
+  .lists{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .lists .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .lists .box h3{margin:0 0 8px;font-size:14px}
+  .lists ul{margin:0;padding-left:18px;font-size:13px;columns:2;column-gap:18px}
+  .lists .empty{color:var(--muted)}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:24px}
+
+  /* ---------------- TELEFON / uski ekran (posle osnovnih pravila!) ---------------- */
+  @media (max-width:640px){
+    header{position:static;padding:8px 12px;gap:8px}
+    header h1{font-size:15px;margin:0;width:100%}
+    .stats{font-size:12px;gap:8px 12px;order:2}
+    #save-status{width:100%;order:3}
+    .toolbar{margin-left:0;width:100%;order:4;gap:6px}
+    .toolbar button{flex:1 1 auto;min-height:40px;padding:8px 8px;font-size:13px}
+    main{padding:10px}
+    .note{font-size:13px;padding:10px 12px}
+    .note>b{font-size:15px}
+    .grid{grid-template-columns:1fr;gap:10px}
+    .team{padding:10px 10px 12px}
+    .team h2 input{font-size:15px}
+    .cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .cell{padding:6px 6px 7px;gap:5px}
+    .cell .n{font-size:13px}
+    .cell .n .lbl{font-size:10px}
+    .cell input[type=checkbox]{width:22px;height:22px}
+    .cell input.dup{font-size:15px;padding:5px 4px}
+    .cell .dupwrap{font-size:13px;gap:4px}
+    .lists{grid-template-columns:1fr}
+    .lists ul{columns:1}
+  }
+  @media (max-width:380px){
+    .cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+
+  @media print{
+    @page{ size:A4 portrait; margin:6mm; }
+    header,.toolbar,.note,.addrow,footer,.team .prog,.team h2 .idx,
+    .cell .row,.cell .n .lbl{ display:none !important; }
+    body{ background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+          color-adjust:exact; font-size:8px; }
+    main{ max-width:none; padding:0; margin:0; }
+
+    /* Štampa se samo tabela; sažetak se ne štampa. */
+    #summary{ display:none; }
+
+    /* ---- KOMPAKTNA TABELA: 1 tim = 1 red, 20 malih polja ---- */
+    #grid{ display:block; }
+    .section-title{ font-size:9px; font-weight:700; margin:1mm 0 .5mm; padding:0 0 .5mm;
+                    border-bottom:.4mm solid #000; }
+    .group-title{ font-size:7px; font-weight:700; color:#000; margin:.8mm 0 .3mm;
+                  letter-spacing:0; border-bottom:.2mm dotted #999; }
+
+    .team{ display:flex; align-items:center; gap:1mm; break-inside:avoid; margin:0;
+           padding:0; border:none; border-radius:0; line-height:1; }
+    .team h2{ margin:0; flex:0 0 33mm; max-width:33mm; font-size:7.5px; font-weight:700;
+              gap:1mm; overflow:hidden; white-space:nowrap; }
+    .team h2 input{ font:inherit; font-weight:700; border:none; padding:0; background:transparent;
+                    pointer-events:none; width:100%; text-overflow:ellipsis; }
+
+    .cells{ display:flex !important; flex-wrap:nowrap; gap:.4mm;
+            grid-template-columns:none !important; }
+    .cell{ flex:0 0 auto; width:7.4mm; height:4.4mm; min-height:0; padding:0; gap:0;
+           border:.2mm solid #888; border-radius:0; background:#fff !important;
+           align-items:center; justify-content:center; overflow:hidden; }
+    .cell.on{ background:#c9c9c9 !important; -webkit-print-color-adjust:exact;
+              print-color-adjust:exact; color-adjust:exact; }   /* imam = zatamnjeno */
+    .cell .n{ font-size:6px; line-height:1; color:#000; justify-content:center; }
+
+    /* Specijali: širi red, 20 polja u istom formatu */
+    #grid > .team:last-child .cells{ flex-wrap:wrap; }
+
+    a[href]:after{ content:""; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 WC 2026 — Panini tracker</h1>
+  <div class="stats">
+    <span>Ukupno: <b id="st-total">0</b></span>
+    <span class="s-have">Imam: <b id="st-have">0</b></span>
+    <span class="s-miss">Fali: <b id="st-miss">0</b></span>
+    <span class="s-dup">Duplikata: <b id="st-dup">0</b></span>
+    <span id="save-status" title="Automatski se čuva u browseru">💾 Sačuvano</span>
+  </div>
+  <div class="toolbar">
+    <button id="btn-print" class="primary">🖨️ Štampaj tabelu</button>
+    <button id="btn-backup">💾 Backup</button>
+    <button id="btn-restore">📂 Uvezi</button>
+    <button id="btn-reset">♻️ Reset</button>
+  </div>
+</header>
+
+<main>
+  <div class="note">
+    <b>🏆 Kako se koristi — lako je!</b>
+    <div class="steps">
+      <span>✅ <b>Imaš sličicu?</b> Klikni na kvadratić (ili na broj).</span>
+      <span>🔁 <b>Imaš duplikate (viškove)?</b> U <b>polje sa strelicama</b> (spin box, pored kvadratića) upiši koliko ih <b>daješ za menjanje</b> — npr. 3.</span>
+      <span>📋 Dole se sam pravi spisak: <b>šta ti fali</b> i <b>šta nudiš za menjanje</b>.</span>
+      <span>💾 Sve se <b>samo pamti.</b> Zatvori i nastavi kad hoćeš (isti fajl, isti browser).</span>
+      <span>🖨️ Dugme <b>„Štampaj tabelu"</b> = cela lista na 1 papir. Sivo polje = imaš.</span>
+    </div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <div class="addrow">
+    <button id="btn-addteam">+ dodaj tim</button>
+    <button id="btn-addspecial">+ dodaj specijal</button>
+  </div>
+
+  <section id="summary">
+    <h2>Sažetak za menjanje</h2>
+    <div class="lists">
+      <div class="box">
+        <h3 class="s-miss">❌ Fali mi (<span id="cnt-miss">0</span>)</h3>
+        <ul id="list-miss"><li class="empty">—</li></ul>
+      </div>
+      <div class="box">
+        <h3 class="s-dup">🔁 Za menjanje / duplikati (<span id="cnt-dup">0</span>)</h3>
+        <ul id="list-dup"><li class="empty">—</li></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Neslužbeni fan-alat. „Panini" i „FIFA World Cup" su zaštitni znakovi svojih vlasnika.
+  Podaci se čuvaju samo u tvom browseru.
+</footer>
+
+<input type="file" id="file-restore" accept="application/json" style="display:none">
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------------------
+   KONFIGURACIJA — slobodno menjaj imena timova i specijala prema svom albumu.
+   Redosled/imena su placeholderi; brojevi (1..20) su ono što se koristi za menjanje.
+--------------------------------------------------------------------------- */
+const CONFIG = {
+  storageKey: "wc2026-panini-tracker-v2",
+  stickersPerTeam: 20,
+  // Raspored slota u okviru tima (Panini standard: grb, foto tima, 18 igrača)
+  teamSlotLabel(n){
+    if(n === 1) return "Grb";
+    if(n === 2) return "Foto";
+    return "Igrač";
+  },
+  // 48 timova — redosled po grupama A–L (žreb SP 2026, kao u albumu).
+  // Uredno po 4 tima po grupi: grupa = index/4 (A..L), pozicija = index%4+1.
+  teams: [
+    "Meksiko", "Južna Afrika", "Južna Koreja", "Češka",              // A
+    "Kanada", "Bosna i Hercegovina", "Katar", "Švajcarska",          // B
+    "Brazil", "Maroko", "Haiti", "Škotska",                          // C
+    "SAD", "Paragvaj", "Australija", "Turska",                       // D
+    "Nemačka", "Kurasao", "Obala Slonovače", "Ekvador",              // E
+    "Holandija", "Japan", "Švedska", "Tunis",                        // F
+    "Belgija", "Egipat", "Iran", "Novi Zeland",                      // G
+    "Španija", "Zelenortska Ostrva", "Saudijska Arabija", "Urugvaj", // H
+    "Francuska", "Senegal", "Irak", "Norveška",                      // I
+    "Argentina", "Alžir", "Austrija", "Jordan",                      // J
+    "Portugal", "DR Kongo", "Uzbekistan", "Kolumbija",               // K
+    "Engleska", "Hrvatska", "Gana", "Panama"                         // L
+  ],
+  groupOf(ti){ return "ABCDEFGHIJKL"[Math.floor(ti/4)] || "?"; },
+  posInGroup(ti){ return (ti % 4) + 1; },
+  // Specijali — 20 slotova da bi ukupno bilo 980 (48*20 + 20). Dodaj još po potrebi.
+  specials: Array.from({length:20}, (_,i)=> `Specijal ${String(i+1).padStart(2,"0")}`)
+};
+
+/* --------------------------- STANJE / PERSISTENCIJA ----------------------- */
+const STATE_VERSION = 2;
+
+function freshState(){
+  return { version: STATE_VERSION, teams: CONFIG.teams.slice(),
+           specials: CONFIG.specials.slice(), cells: {} };
+}
+
+// Sanira bilo kakav ulaz (localStorage ili uvezeni .json) u ispravan oblik.
+function normalizeState(obj){
+  if(!obj || typeof obj !== "object") return freshState();
+  const s = freshState();
+  if(Array.isArray(obj.teams) && obj.teams.length)
+    s.teams = obj.teams.map(x => String(x == null ? "" : x));
+  if(Array.isArray(obj.specials) && obj.specials.length)
+    s.specials = obj.specials.map(x => String(x == null ? "" : x));
+  if(obj.cells && typeof obj.cells === "object"){
+    for(const k in obj.cells){
+      if(!Object.prototype.hasOwnProperty.call(obj.cells, k)) continue;
+      const c = obj.cells[k];
+      if(!c || typeof c !== "object") continue;
+      let dup = Math.floor(Number(c.dup));
+      if(!isFinite(dup) || dup < 0) dup = 0;
+      s.cells[k] = { have: !!c.have, dup: dup };
+    }
+  }
+  return s;
+}
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(CONFIG.storageKey);
+    if(raw) return normalizeState(JSON.parse(raw));
+  }catch(e){ console.warn("load failed", e); }
+  return freshState();
+}
+function save(){
+  try{
+    state.version = STATE_VERSION;
+    state.savedAt = new Date().toISOString();
+    localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+    setSaveStatus(true);
+  }catch(e){
+    console.warn("save failed", e);
+    setSaveStatus(false);
+  }
+}
+function hasProgress(){
+  return Object.values(state.cells).some(c => c && (c.have || c.dup));
+}
+function setSaveStatus(ok){
+  const el = document.getElementById("save-status");
+  if(!el) return;
+  if(ok){
+    const t = new Date().toLocaleTimeString("sr-RS", {hour:"2-digit", minute:"2-digit"});
+    el.textContent = "💾 Sačuvano " + t;
+    el.style.color = "var(--have)";
+    el.title = "Automatski sačuvano u ovom browseru. Zatvori i nastavi kasnije iz istog fajla.";
+  }else{
+    el.textContent = "⚠️ NIJE sačuvano — koristi „Backup”";
+    el.style.color = "var(--miss)";
+    el.title = "Snimanje u browser nije uspelo (privatni prozor / puna memorija). Izvezi „Backup”.";
+  }
+}
+
+// jedinstveni id sličice: "T<teamIdx>-<slot>" ili "S<idx>"
+function cell(id){
+  if(!state.cells[id]) state.cells[id] = { have:false, dup:0 };
+  return state.cells[id];
+}
+
+/* ------------------------------- RENDER ----------------------------------- */
+const gridEl = document.getElementById("grid");
+
+function render(){
+  gridEl.innerHTML = "";
+
+  // Sekcija: timovi
+  addSectionTitle("Reprezentacije (48 timova × " + CONFIG.stickersPerTeam +
+                  " = " + (state.teams.length * CONFIG.stickersPerTeam) + ")");
+  state.teams.forEach((name, ti)=>{
+    if(ti % 4 === 0 && ti < 48) addGroupTitle("Grupa " + CONFIG.groupOf(ti));
+    gridEl.appendChild(teamBlock(name, ti));
+  });
+
+  // Sekcija: specijali
+  addSectionTitle("Specijali (stadioni, lopta, trofej, logo, amblem…)");
+  gridEl.appendChild(specialsBlock());
+
+  updateStats();
+}
+
+function addSectionTitle(txt){
+  const h = document.createElement("div");
+  h.className = "section-title";
+  h.textContent = txt;
+  gridEl.appendChild(h);
+}
+
+function addGroupTitle(txt){
+  const h = document.createElement("div");
+  h.className = "group-title";
+  h.textContent = txt;
+  gridEl.appendChild(h);
+}
+
+function teamBlock(name, ti){
+  const box = document.createElement("div");
+  box.className = "team";
+
+  const h = document.createElement("h2");
+  const idx = document.createElement("span");
+  idx.className = "idx"; idx.textContent = CONFIG.groupOf(ti) + CONFIG.posInGroup(ti);
+  const inp = document.createElement("input");
+  inp.value = name; inp.spellcheck = false; inp.autocomplete = "off";
+  inp.setAttribute("aria-label", "Ime tima " + CONFIG.groupOf(ti) + CONFIG.posInGroup(ti));
+  inp.addEventListener("input", ()=>{ state.teams[ti] = inp.value; save(); scheduleSummary(); });
+  const prog = document.createElement("span");
+  prog.className = "prog";
+  h.append(idx, inp, prog);
+  box.appendChild(h);
+
+  const cells = document.createElement("div");
+  cells.className = "cells";
+  for(let s=1; s<=CONFIG.stickersPerTeam; s++){
+    cells.appendChild(stickerCell("T"+ti+"-"+s, s, CONFIG.teamSlotLabel(s), prog, ti));
+  }
+  box.appendChild(cells);
+  updateTeamProg(prog, ti);
+  return box;
+}
+
+function specialsBlock(){
+  const box = document.createElement("div");
+  box.className = "team";
+  box.style.gridColumn = "1/-1";
+
+  const h = document.createElement("h2");
+  const idx = document.createElement("span");
+  idx.className = "idx"; idx.textContent = "SPEC";
+  const title = document.createElement("input");
+  title.value = "Specijali"; title.disabled = true; title.style.fontWeight = "700";
+  const prog = document.createElement("span"); prog.className = "prog";
+  h.append(idx, title, prog);
+  box.appendChild(h);
+
+  const cells = document.createElement("div");
+  cells.className = "cells";
+  cells.style.gridTemplateColumns = "repeat(6,1fr)";
+  state.specials.forEach((nm, si)=>{
+    cells.appendChild(stickerCell("S"+si, si+1, nm, prog, "S"));
+  });
+  box.appendChild(cells);
+  updateSpecProg(prog);
+  return box;
+}
+
+function stickerCell(id, num, label, prog, groupKey){
+  const c = cell(id);
+  const human = labelFor(groupKey, num);
+  const el = document.createElement("div");
+  el.className = "cell" + (c.have ? " on":"");
+
+  const nrow = document.createElement("div");
+  nrow.className = "n";
+  const nspan = document.createElement("span"); nspan.textContent = num;
+  const lspan = document.createElement("span"); lspan.className = "lbl"; lspan.textContent = label;
+  nrow.append(nspan, lspan);
+  nrow.title = "Klik = imam/nemam";
+  nrow.style.cursor = "pointer";
+
+  const row = document.createElement("div");
+  row.className = "row";
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = c.have; cb.title = "Imam: " + human;
+  cb.setAttribute("aria-label", "Imam — " + human);
+  const dupwrap = document.createElement("span");
+  dupwrap.className = "dupwrap";
+  dupwrap.append("×");
+  const dup = document.createElement("input");
+  dup.type = "number"; dup.min = "0"; dup.step = "1"; dup.className = "dup";
+  dup.inputMode = "numeric";
+  dup.value = c.dup || 0; dup.title = "Duplikati za menjanje: " + human;
+  dup.setAttribute("aria-label", "Duplikati — " + human);
+  dupwrap.appendChild(dup);
+  row.append(cb, dupwrap);
+
+  cb.addEventListener("change", ()=>{
+    c.have = cb.checked;
+    el.classList.toggle("on", cb.checked);
+    save(); refreshProg(prog, groupKey); updateStats(); scheduleSummary();
+  });
+  // Klik na broj/naziv prebacuje imam/nemam (brži unos)
+  nrow.addEventListener("click", ()=>{ cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event("change")); });
+  dup.addEventListener("input", ()=>{
+    c.dup = Math.max(0, parseInt(dup.value||"0",10) || 0);
+    save(); updateStats(); scheduleSummary();
+  });
+
+  el.append(nrow, row);
+  return el;
+}
+
+/* ------------------------------ PROGRESI ---------------------------------- */
+function refreshProg(prog, groupKey){
+  if(groupKey === "S") updateSpecProg(prog);
+  else updateTeamProg(prog, groupKey);
+}
+function updateTeamProg(prog, ti){
+  let have=0;
+  for(let s=1;s<=CONFIG.stickersPerTeam;s++) if(cell("T"+ti+"-"+s).have) have++;
+  prog.textContent = have + "/" + CONFIG.stickersPerTeam;
+  prog.style.color = have===CONFIG.stickersPerTeam ? "var(--have)" : "var(--muted)";
+}
+function updateSpecProg(prog){
+  let have=0;
+  state.specials.forEach((_,si)=>{ if(cell("S"+si).have) have++; });
+  prog.textContent = have + "/" + state.specials.length;
+  prog.style.color = have===state.specials.length ? "var(--have)" : "var(--muted)";
+}
+
+/* ------------------------------- STATS ------------------------------------ */
+function allIds(){
+  const ids=[];
+  state.teams.forEach((_,ti)=>{ for(let s=1;s<=CONFIG.stickersPerTeam;s++) ids.push(["T"+ti+"-"+s, ti, s]); });
+  state.specials.forEach((_,si)=> ids.push(["S"+si, "S", si+1]));
+  return ids;
+}
+function updateStats(){
+  const ids = allIds();
+  let have=0, dup=0;
+  ids.forEach(([id])=>{ const c=cell(id); if(c.have) have++; dup += (c.dup||0); });
+  document.getElementById("st-total").textContent = ids.length;
+  document.getElementById("st-have").textContent  = have;
+  document.getElementById("st-miss").textContent  = ids.length - have;
+  document.getElementById("st-dup").textContent   = dup;
+}
+
+/* --------------------------- SAŽETAK LISTE -------------------------------- */
+function labelFor(group, num){
+  if(group === "S") return "SPEC " + num;
+  const nm = state.teams[group] || ("Tim "+(group+1));
+  return CONFIG.groupOf(group) + CONFIG.posInGroup(group) + " " + nm + " " + num;
+}
+let summaryTimer = null;
+function scheduleSummary(){
+  clearTimeout(summaryTimer);
+  summaryTimer = setTimeout(buildSummary, 120);
+}
+function buildSummary(){
+  clearTimeout(summaryTimer);
+  const miss=[], dup=[];
+  allIds().forEach(([id, group, num])=>{
+    const c = cell(id);
+    if(!c.have) miss.push(labelFor(group, num));
+    if((c.dup||0) > 0) dup.push(labelFor(group, num) + (c.dup>1 ? " (×"+c.dup+")" : ""));
+  });
+  fillList("list-miss","cnt-miss", miss);
+  fillList("list-dup","cnt-dup", dup);
+}
+function fillList(ulId, cntId, arr){
+  document.getElementById(cntId).textContent = arr.length;
+  const ul = document.getElementById(ulId);
+  ul.innerHTML = "";
+  if(!arr.length){ ul.innerHTML = '<li class="empty">—</li>'; return; }
+  arr.forEach(t=>{ const li=document.createElement("li"); li.textContent=t; ul.appendChild(li); });
+}
+
+/* ------------------------------ AKCIJE ------------------------------------ */
+document.getElementById("btn-print").onclick = ()=>{
+  buildSummary();
+  window.print();
+};
+
+document.getElementById("btn-reset").onclick = ()=>{
+  if(confirm("Obrisati SVE (kvačice, duplikate i imena) i vratiti na početno?")){
+    state = freshState();
+    save(); render(); buildSummary();
+  }
+};
+document.getElementById("btn-addteam").onclick = ()=>{
+  state.teams.push("Tim " + String(state.teams.length+1).padStart(2,"0"));
+  save(); render(); buildSummary();
+};
+document.getElementById("btn-addspecial").onclick = ()=>{
+  state.specials.push("Specijal " + String(state.specials.length+1).padStart(2,"0"));
+  save(); render(); buildSummary();
+};
+
+document.getElementById("btn-backup").onclick = ()=>{
+  state.version = STATE_VERSION;
+  state.savedAt = new Date().toISOString();
+  const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+  download("wc2026-tracker-backup-"+stamp+".json", JSON.stringify(state,null,2), "application/json");
+};
+document.getElementById("btn-restore").onclick = ()=> document.getElementById("file-restore").click();
+document.getElementById("file-restore").onchange = (e)=>{
+  const f = e.target.files[0];
+  e.target.value = "";                       // dozvoli ponovni uvoz istog fajla
+  if(!f) return;
+  const r = new FileReader();
+  r.onerror = ()=> alert("Ne mogu da pročitam fajl.");
+  r.onload = ()=>{
+    let data;
+    try{ data = JSON.parse(r.result); }
+    catch(err){ alert("Fajl nije ispravan JSON.\n" + err.message); return; }
+    if(!data || typeof data !== "object" || !Array.isArray(data.teams) ||
+       typeof data.cells !== "object" || data.cells === null){
+      alert("Neispravan backup — nedostaju polja „teams” ili „cells”.");
+      return;
+    }
+    if(hasProgress() &&
+       !confirm("Uvoz će ZAMENITI trenutno stanje ovog albuma. Nastaviti?")) return;
+    state = normalizeState(data);
+    save(); render(); buildSummary();
+    alert("Uvezeno ✓  (" + state.teams.length + " timova)");
+  };
+  r.readAsText(f);
+};
+
+function download(name, content, type){
+  const blob = new Blob([content], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ------------------------------- START ------------------------------------ */
+render();
+buildSummary();
+// Provera da li browser uopšte dozvoljava snimanje (privatni prozor ga blokira).
+(function(){
+  try{
+    localStorage.setItem(CONFIG.storageKey + "-test", "1");
+    localStorage.removeItem(CONFIG.storageKey + "-test");
+    const el = document.getElementById("save-status");
+    if(el){ el.textContent = "💾 Auto‑snimanje: uključeno"; el.style.color = "var(--have)"; }
+  }catch(e){ setSaveStatus(false); }
+})();
+
+// Zaštita kad je isti fajl otvoren u više tabova: preuzmi promenu iz drugog taba.
+window.addEventListener("storage", (e)=>{
+  if(e.key !== CONFIG.storageKey || e.newValue == null) return;
+  const active = document.activeElement;
+  if(active && active.tagName === "INPUT"){
+    const el = document.getElementById("save-status");
+    if(el){ el.textContent = "🔄 Promenjeno u drugom tabu — osveži (F5)"; el.style.color = "var(--dup)"; }
+    return;                                   // ne diramo aktivnu izmenu
+  }
+  try{
+    state = normalizeState(JSON.parse(e.newValue));
+    render(); buildSummary();
+    const el = document.getElementById("save-status");
+    if(el){ el.textContent = "🔄 Ažurirano iz drugog taba"; el.style.color = "var(--dup)"; }
+  }catch(_){ /* ignoriši */ }
+});
+</script>
+<script>
+/* Registruj service worker samo kad je otvoreno preko linka (http/https), ne kao lokalni fajl. */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* ignoriši */ });
+  });
+}
+</script>
+</body>
+</html>
